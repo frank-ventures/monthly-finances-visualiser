@@ -7,6 +7,8 @@ import SavingsSection from "./components/SavingsSection";
 import HelpSection from "./components/HelpSection";
 import PosNegButton from "./components/PosNegButton";
 
+import { useTaxCalculator } from "./hooks/useTaxCalculator.js";
+
 //TODO: Tidy up this enormous messy tangle of code. Refactoring, Components and more.
 export default function App() {
   // --- --- --- --- --- Income --- --- --- --- ---
@@ -14,96 +16,12 @@ export default function App() {
   const [userIncome, setUserIncome] = useState(() => {
     return JSON.parse(localStorage.getItem("userIncome")) || 0;
   });
+  const { usersTaxableIncome, nationalInsurancePayments, taxPaid, annualTakeHome, monthlyTakeHome } = useTaxCalculator(userIncome);
+
   const [incomeVisible, setIncomeVisible] = useState(true);
 
   // --- --- Taxable Income --- ---
   const [taxVisible, setTaxVisible] = useState(false);
-  const personalAllowance = 12570;
-  const [usersTaxableIncome, setUsersTaxableIncome] = useState(0);
-  useEffect(() => {
-    if (userIncome < personalAllowance) {
-      setUsersTaxableIncome(0);
-    } else if (userIncome > 12571 && userIncome < 125140) {
-      setUsersTaxableIncome(parseFloat(userIncome - personalAllowance));
-    } else if (userIncome > 125140) {
-      // You do not get a Personal Allowance on taxable income over £125,140
-      setUsersTaxableIncome(parseFloat(userIncome));
-    }
-  }, [userIncome]);
-
-  // --- --- National Insurance --- ---
-  const [nationalInsurancePayments, setNationalInsurancePayments] = useState(0);
-  // TODO: Refactor this:
-  useEffect(() => {
-    if (userIncome < 12570) {
-      setNationalInsurancePayments(0);
-    } else if (userIncome > 12570 && userIncome < 50271) {
-      setNationalInsurancePayments(parseFloat(usersTaxableIncome * 0.08));
-    } else if (userIncome > 50271) {
-      const higherRate = userIncome - 50270;
-      const basicRate = userIncome - higherRate - personalAllowance;
-
-      // 20% on the first bit
-      const higherRateNI = higherRate * 0.02;
-      const basicRateNI = basicRate * 0.08;
-      //set national insurance here
-      setNationalInsurancePayments(parseFloat(basicRateNI + higherRateNI));
-    }
-  }, [userIncome, usersTaxableIncome]);
-
-  // --- --- Tax Paid --- ---
-  const [taxPaid, setTaxPaid] = useState(0);
-  // TODO: Refactor this:
-  useEffect(() => {
-    if (userIncome > 12571 && userIncome < 50271) {
-      setTaxPaid(parseFloat(usersTaxableIncome * 0.2));
-    } else if (userIncome > 50270 && userIncome < 125141) {
-      const higherRate = userIncome - 50270;
-      const basicRate = userIncome - higherRate - personalAllowance;
-
-      // 20% on the first bit
-      const higherRateTaxed = higherRate * 0.4;
-      const basicRateTaxed = basicRate * 0.2;
-      setTaxPaid(basicRateTaxed + higherRateTaxed);
-      // 40% on the next bit
-    } else if (userIncome > 125140) {
-      //no personal allowance
-      //basic rate up to 50270
-      //higher 50270 to 125140
-      //additional 45% over 125140
-      const additionalRate = userIncome - 125140;
-
-      const additionalRateTaxed = additionalRate * 0.45;
-      const higherRateTaxed = 87439 * 0.4;
-      const basicRateTaxed = 37700 * 0.2;
-
-      setTaxPaid(additionalRateTaxed + higherRateTaxed + basicRateTaxed);
-    }
-  }, [usersTaxableIncome, userIncome]);
-
-  // Basic Rate: £12,571 to £50,270	20%
-  // Higher Rate: £50,271 to £125,140	40%
-  // Additional Rate: over £125,140	45%
-  // You do not get a Personal Allowance on taxable income over £125,140
-
-  // --- --- Annual Take Home --- ---
-  const [annualTakeHome, setAnnualTakeHome] = useState(0);
-  useEffect(() => {
-    if (usersTaxableIncome == 0) {
-      setAnnualTakeHome(parseFloat(Math.round(userIncome * 100) / 100));
-    } else {
-      let numberToUse = parseFloat(
-        userIncome - nationalInsurancePayments - taxPaid
-      );
-      setAnnualTakeHome(parseFloat(Math.round(numberToUse * 100) / 100));
-    }
-  }, [userIncome, usersTaxableIncome, nationalInsurancePayments, taxPaid]);
-
-  // --- --- Monthly Take Home --- ---
-  const [monthlytakeHome, setMonthlyTakeHome] = useState(0);
-  useEffect(() => {
-    setMonthlyTakeHome(parseFloat(annualTakeHome / 12));
-  }, [annualTakeHome]);
 
   // --- --- --- --- --- Functions --- --- --- ---
   // --- --- Add Expenses / Savings --- ---
@@ -233,7 +151,7 @@ export default function App() {
         userIncome={userIncome}
         setUserIncome={setUserIncome}
         annualTakeHome={annualTakeHome}
-        monthlytakeHome={monthlytakeHome}
+        monthlyTakeHome={monthlyTakeHome}
       />
 
       {userIncome == 0 ? (
@@ -260,7 +178,7 @@ export default function App() {
             handleDeleteType={handleDeleteType}
             addNewField={addNewField}
             expensesTotal={expensesTotal}
-            monthlytakeHome={monthlytakeHome}
+            monthlyTakeHome={monthlyTakeHome}
           />
 
           <SavingsSection
@@ -273,7 +191,7 @@ export default function App() {
             handleDeleteType={handleDeleteType}
             addNewField={addNewField}
             expensesTotal={expensesTotal}
-            monthlytakeHome={monthlytakeHome}
+            monthlyTakeHome={monthlyTakeHome}
           />
 
           {!resetVisible ? (

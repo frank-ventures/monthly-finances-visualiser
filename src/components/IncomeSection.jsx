@@ -8,7 +8,7 @@ export default function IncomeSection({
   userIncome,
   setUserIncome,
   annualTakeHome,
-  monthlytakeHome,
+  monthlyTakeHome,
 }) {
   const [inputVisible, setInputVisible] = useState(false);
   const inputref = useRef(null);
@@ -23,7 +23,7 @@ export default function IncomeSection({
     },
     {
       text: "Monthly take home pay:",
-      figure: monthlytakeHome.toLocaleString(undefined, {
+      figure: monthlyTakeHome.toLocaleString(undefined, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }),
